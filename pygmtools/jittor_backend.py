@@ -368,6 +368,7 @@ def cao_solver(K, X, num_graph, num_node, max_iter, lambda_init, lambda_step, la
                         score_combo = aff_combo * (1 - param_lambda) + con_combo * param_lambda
                     if score_combo > score_ori:
                         X_upt = X_combo
+                        score_ori = score_combo
                 X[i, j] = X_upt
                 X[j, i] = X_upt.transpose(0, 1)
     return X
