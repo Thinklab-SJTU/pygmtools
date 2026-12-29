@@ -182,6 +182,23 @@ def test_cao():
     }, backends)
 
 
+def test_cao_best_composition():
+    # Matching (0, 1) has score 3. The composition through graph 2 has score 9, the one through graph 3 has score 6.
+    identity = np.eye(3, dtype=np.float32)
+    best, second = np.roll(identity, 1, axis=1), np.roll(identity, 2, axis=1)
+    x0 = np.tile(identity, (4, 4, 1, 1))
+    x0[0, 2], x0[2, 0] = best, best.T
+    x0[0, 3], x0[3, 0] = second, second.T
+    K = np.zeros((4, 4, 9, 9), dtype=np.float32)
+    K[0, 1] = np.diag((identity + 3 * best + 2 * second).flatten(order='F'))
+    for working_backend in backends:
+        for mode in ['time', 'memory']:
+            _K, _x0 = (pygm.utils.from_numpy(x.copy(), backend=working_backend) for x in (K, x0))
+            X = pygm.cao(_K, x0=_x0, mode=mode, max_iter=1, backend=working_backend)
+            X = pygm.utils.to_numpy(X, backend=working_backend)
+            assert np.array_equal(X[0, 1], best), f"Best composition is not selected for {working_backend}, mode={mode}"
+
+
 def test_mgm_floyd():
     num_nodes = 5
     num_graphs = 10
